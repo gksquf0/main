@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>SAVE FILE:200X — stable start</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#000;--fg:#fff;--stopY:0vh;}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--fg);font-family:'Press Start 2P',system-ui,sans-serif;overflow:hidden;display:flex;align-items:center;justify-content:center}
+
+  /* screens */
+  .screen{position:absolute;inset:0;display:none;align-items:center;justify-content:center}
+  .screen.active{display:flex}
+
+  /* landing */
+  .landing{flex-direction:column;gap:28px;text-align:center}
+  .title{font-size:clamp(40px,8vw,96px);letter-spacing:1px;cursor:pointer;user-select:none;text-shadow:0 0 12px rgba(124,255,255,.25);animation:titleBlink 1.2s infinite alternate}
+  @keyframes titleBlink{0%{opacity:1}100%{opacity:.9}}
+  .hint{font-size:12px;opacity:.75}
+
+  /* glitch */
+  .glitch{--shift:2px;position:relative}
+  .glitch::before,.glitch::after{content:attr(data-text);position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen}
+  .glitch::before{color:#7cf;transform:translate(calc(var(--shift)*-1),-1px);animation:g1 2s infinite steps(2)}
+  .glitch::after{color:#f36;transform:translate(var(--shift),1px);animation:g2 2.2s infinite steps(2)}
+  @keyframes g1{0%{clip-path:inset(0 0 80% 0)}10%{clip-path:inset(10% 0 30% 0)}20%{clip-path:inset(60% 0 10% 0)}30%{clip-path:inset(40% 0 40% 0)}40%{clip-path:inset(80% 0 0 0)}50%{clip-path:inset(0 0 80% 0)}100%{clip-path:inset(0 0 80% 0)}}
+  @keyframes g2{0%{clip-path:inset(80% 0 0 0)}15%{clip-path:inset(20% 0 50% 0)}30%{clip-path:inset(0 0 80% 0)}45%{clip-path:inset(50% 0 20% 0)}60%{clip-path:inset(10% 0 60% 0)}100%{clip-path:inset(80% 0 0 0)}}
+
+  /* pop */
+  .pop{position:fixed;width:min(420px,92vw);background:#111;color:#eee;border:2px solid #2a2a2a;box-shadow:0 8px 24px rgba(0,0,0,.6);border-radius:8px;overflow:hidden;animation:drop .18s ease-out;z-index:400}
+  @keyframes drop{from{transform:translateY(-10px);opacity:0}to{transform:translateY(0);opacity:1}}
+  .pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:#1b1b1b;border-bottom:1px solid #000;font-size:12px;letter-spacing:.5px}
+  .pop-body{padding:14px 14px 8px;display:block;max-height:50vh;overflow:auto;font-size:12px;line-height:1.55}
+  .row{display:flex;gap:8px;justify-content:flex-end;padding:0 14px 14px}
+  .btn{border:1px solid #000;background:#222;color:#eee;padding:8px 12px;border-radius:6px;font-family:inherit;font-size:12px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+  .btn:hover{background:#333}
+
+  /* page2 */
+  .start-wrap{position:relative;width:100%;height:100%}
+  .start-label{position:absolute;left:50%;top:50%;transform:translate(-50%,-150%);width:1090px;height:450px;background:url('https://imgur.com/Hh88g8Q.png') center/contain no-repeat;image-rendering:pixelated;animation:startDrop 3s ease-out 0s 1 forwards,startBlink 1s steps(2,start) 3s 4 forwards,startExit 3s ease-in 7s 1 forwards;user-select:none;z-index:10}
+  @keyframes startDrop{0%{transform:translate(-50%,-100vh)}100%{transform:translate(-50%,-50%)}}
+  @keyframes startExit{0%{transform:translate(-50%,-50%);opacity:1}100%{transform:translate(-50%,120vh);opacity:0}}
+  @keyframes startBlink{0%,49%{opacity:1}50%,100%{opacity:0}}
+  .falling-image{position:absolute;left:0;top:0;width:100vw;height:100vh;background:url('https://i.imgur.com/iD8RtN0.png') center/cover no-repeat;image-rendering:pixelated;transform:translateY(-100vh);animation:imageFall 3s cubic-bezier(.2,.85,.3,1) 6.5s forwards;z-index:1}
+  @keyframes imageFall{0%{transform:translateY(-100vh)}100%{transform:translateY(var(--stopY))}}
+  .pixel-box{position:absolute;left:50%;top:0;width:300px;height:300px;background:url('https://imgur.com/07smw8j.png') center/contain no-repeat;image-rendering:pixelated;--posX:-50%;--posY:calc(85vh - 150px);--scaleX:1;transform:translate(var(--posX),-120%) scaleX(var(--scaleX));animation:boxFall 2s ease-out 9.5s forwards;transition:transform .1s linear;z-index:2}
+  @keyframes boxFall{0%{transform:translate(-50%,-120%) scaleX(1)}100%{transform:translate(var(--posX),var(--posY)) scaleX(var(--scaleX))}}
+
+  /* page2 back button — 기본은 숨김 */
+  .back-btn{
+    position:absolute; top:16px; left:16px; z-index:50;
+    border:1px solid #000; background:#222; color:#eee;
+    padding:8px 12px; border-radius:6px; font-family:inherit; font-size:12px; cursor:pointer;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+    display:none; /* 페이지3에서 돌아왔을 때만 보여줌 */
+  }
+  .back-btn:hover{background:#333}
+
+  /* page3 */
+  #page3{background:#000}
+  #float-stage{position:absolute;inset:0;overflow:hidden;touch-action:none}
+  #linkCanvas{position:absolute;inset:0;z-index:0}
+  .float{position:absolute;z-index:1;user-select:none;pointer-events:auto;width:var(--size);height:var(--size)}
+  .float .thumb{width:100%;height:100%;object-fit:cover;border-radius:6px;display:block}
+  .float.selected{outline:2px solid #fff;outline-offset:0}
+</style>
+</head>
+<body>
+  <!-- PAGE 1 -->
+  <main id="landing" class="screen landing active" aria-hidden="false">
+    <div id="title" class="title glitch" data-text="SAVE FILE:200X" tabindex="0">SAVE FILE:200X</div>
+    <div class="hint">클릭하세요</div>
+  </main>
+
+  <!-- PAGE 2 -->
+  <section id="page2" class="screen" aria-hidden="true">
+    <div class="start-wrap">
+      <button id="backToLanding" class="back-btn" type="button" aria-label="뒤로 가기">← BACK</button>
+      <div class="falling-image"></div>
+      <div id="character" class="pixel-box" aria-label="character"></div>
+      <div class="start-label" aria-label="START"></div>
+    </div>
+  </section>
+
+  <!-- PAGE 3 -->
+  <section id="page3" class="screen" aria-hidden="true">
+    <div id="float-stage">
+      <canvas id="linkCanvas"></canvas>
+    </div>
+  </section>
+
+<script>
+(function(){
+  /* ===== refs ===== */
+  const landing = document.getElementById('landing');
+  const page2   = document.getElementById('page2');
+  const page3   = document.getElementById('page3');
+  const titleEl = document.getElementById('title');
+  const character = document.getElementById('character');
+  const backBtn = document.getElementById('backToLanding');
+
+  let topZ = 400;
+  let popupsCreated = false;
+  let cleared = false;
+
+  /* ===== routing with previous tracking ===== */
+  let currentPage = 'landing';
+  function showBackBtn(show){ backBtn.style.display = show ? 'inline-block' : 'none'; }
+
+  function go(which){
+    const map = {landing, page2, page3};
+    const prev = currentPage;
+    currentPage = which;
+
+    Object.values(map).forEach(s=>{
+      s.classList.remove('active');
+      s.setAttribute('aria-hidden','true');
+    });
+    map[which].classList.add('active');
+    map[which].setAttribute('aria-hidden','false');
+
+    // 페이지2에서 BACK 버튼 노출 조건: 직전 페이지가 3일 때만
+    if(which==='page2' && prev==='page3') showBackBtn(true);
+    else showBackBtn(false);
+
+    const url = new URL(location.href);
+    url.searchParams.delete('page');
+    if(which==='page2') url.searchParams.set('page','2');
+    if(which==='page3') url.searchParams.set('page','3');
+    history.pushState({},'',url);
+  }
+
+  window.addEventListener('popstate',()=>{
+    const p = new URLSearchParams(location.search).get('page');
+    if(p==='2') go('page2'); else if(p==='3') go('page3'); else go('landing');
+  });
+
+  /* ===== intro popups (intro 전용 카운트) ===== */
+  const messages = [
+    {title:'오류 – SAVE FILE', msg:'예기치 못한 오류가 발생했습니다. (코드: 0x200X-01)'},
+    {title:'경고', msg:'파일 시스템 응답 없음. 다시 시도하세요. (코드: 0x200X-02)'},
+    {title:'에러 다이얼로그', msg:'메모리 누락 감지. 임시 버퍼 사용 중.'},
+    {title:'I/O 실패', msg:'쓰기 권한이 거부되었습니다. (권한: RWX-000)'},
+    {title:'프로세스 충돌', msg:'GLITCH_EFFECT()가 예외를 던졌습니다.'},
+    {title:'알림', msg:'모든 다이얼로그를 닫은 뒤 타이틀을 다시 클릭하여 준비하세요.'},
+  ];
+  let remaining = 0;
+
+  // 팝업이 화면 밖 안 나가도록 클램프
+  function clampPopupPosition(pop, desiredTop, desiredLeft){
+    const pw = pop.offsetWidth;
+    const ph = pop.offsetHeight;
+    const maxLeft = Math.max(8, innerWidth  - pw - 8);
+    const maxTop  = Math.max(8, innerHeight - ph - 8);
+    const left = Math.min(maxLeft, Math.max(8, desiredLeft));
+    const top  = Math.min(maxTop , Math.max(8, desiredTop));
+    return {top, left};
+  }
+
+  function showPopup(title, html, at, opts={intro:false}){
+    const pop = document.createElement('div');
+    pop.className = 'pop';
+    pop.innerHTML = `
+      <div class="pop-head">
+        <span>${title}</span>
+        <button class="btn" aria-label="닫기">X</button>
+      </div>
+      <div class="pop-body">${html}</div>
+      <div class="row"><button class="btn">확인</button></div>
+    `;
+    document.body.appendChild(pop);
+
+    const fallback = {top: innerHeight*0.2, left: innerWidth*0.15};
+    const base = at ? {top: at.top, left: at.left} : fallback;
+    pop.style.top  = (base.top + 10) + 'px';
+    pop.style.left = (base.left + 10) + 'px';
+    pop.style.zIndex = ++topZ;
+
+    requestAnimationFrame(()=>{
+      const adj = clampPopupPosition(pop, base.top + 10, base.left + 10);
+      pop.style.top  = adj.top + 'px';
+      pop.style.left = adj.left + 'px';
+    });
+
+    const close = ()=>{ 
+      if(!pop.parentNode) return;
+      pop.remove(); 
+      if(opts.intro){ remaining--; if(remaining<=0) cleared=true; }
+    };
+    pop.querySelector('.btn[aria-label]').addEventListener('click', close);
+    pop.querySelector('.row .btn').addEventListener('click', close);
+    pop.addEventListener('mousedown', ()=>{ pop.style.zIndex = ++topZ; });
+    return pop;
+  }
+
+  function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
+
+  function spawnPopups(){
+    if(popupsCreated) return;
+    popupsCreated = true;
+
+    const list = shuffle(messages.slice());
+    remaining = list.length;
+
+    let acc = 0;
+    list.forEach((m)=>{
+      const gap = 220 + Math.random()*680; // 220~900ms
+      acc += gap;
+      setTimeout(()=>{
+        const at = {
+          top:  innerHeight * (0.10 + Math.random()*0.60),
+          left: innerWidth  * (0.08 + Math.random()*0.57)
+        };
+        showPopup(m.title, m.msg, at, {intro:true});
+      }, acc);
+    });
+  }
+
+  /* ===== PAGE2: character ===== */
+  let canMove = false;
+  let currentX = 0, currentY = 0, currentScaleX = 1;
+  const moveSpeed = 10;
+
+  function updateCharacter(){
+    character.style.setProperty('--posX', `calc(-50% + ${currentX}px)`);
+    character.style.setProperty('--posY', `calc(85vh - 150px + ${currentY}px)`);
+    character.style.setProperty('--scaleX', currentScaleX);
+  }
+
+  function isInCenter(rect,w,h){
+    const cw = w*0.2, ch = h*0.2;
+    const cx = w/2 - cw/2, cy = h/2 - ch/2;
+    const px = rect.left + rect.width/2;
+    const py = rect.top  + rect.height/2;
+    return px>=cx && px<=cx+cw && py>=cy && py<=cy+ch;
+  }
+
+  function onKey(e){
+    if(!canMove) return;
+    const k = e.key.toLowerCase();
+    if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)) e.preventDefault();
+    let moved=false;
+    if(k==='arrowup'||k==='w'){ currentY-=moveSpeed; moved=true; }
+    if(k==='arrowdown'||k==='s'){ currentY+=moveSpeed; moved=true; }
+    if(k==='arrowleft'||k==='a'){ currentX-=moveSpeed; currentScaleX=1; moved=true; }
+    if(k==='arrowright'||k==='d'){ currentX+=moveSpeed; currentScaleX=-1; moved=true; }
+    if(moved){
+      updateCharacter();
+      const r = character.getBoundingClientRect();
+      if(isInCenter(r, innerWidth, innerHeight)) startPage3();
+    }
+  }
+
+  function armByAnimation(){
+    function onEnd(ev){
+      if(ev.animationName==='boxFall'){
+        character.removeEventListener('animationend', onEnd);
+        canMove = true;
+        updateCharacter();
+      }
+    }
+    character.addEventListener('animationend', onEnd);
+    setTimeout(()=>{ if(!canMove) { canMove=true; updateCharacter(); } }, 12000);
+  }
+
+  /* ===== PAGE3 ===== */
+  const stage = document.getElementById('float-stage');
+  const linkCanvas = document.getElementById('linkCanvas');
+  const floats = [];
+  const selectedOrder = [];
+  let rafId = 0, lastT = 0, bw=0, bh=0;
+  let stopMotion = false;  // 전면 정지(미세 떨림만)
+  let finishing  = false;  // 완료 연출 중복 방지
+
+  const imageSources = [
+    {src:'https://imgur.com/G928quW.png', label:'대왕고래챌린지', desc:`2020년대 초, 대왕고래 챌린지 괴담은 팬데믹 이후 심화된 사회적 불안과 디지털 피로 속에서 새로운 형태로 재유행한다. 이 괴담은 실체적 사건이 아닌 시대의 정서를 반영하는 집단적 환상으로 작동한다.`},
+    {src:'https://imgur.com/7PveAss.png', label:'L is Real 2401', desc:`1996년 《슈퍼 마리오 64》에서 발견된 "L is Real 2401" 문구는 루이지의 숨겨진 존재를 암시하는 단서였다.`},
+    {src:'https://imgur.com/Bu7mAP6.png', label:'젤다/BEN Drowned', desc:`저주받은 세이브 데이터 괴담이 참여형 ARG로 확장된 사례다.`},
+    {src:'https://imgur.com/Mc355hj.png', label:'미싱노', desc:`시스템 불완전성과 데이터 오류 공포가 신화로 확장된 90년대 포럼 문화의 산물이다.`},
+    {src:'https://imgur.com/d2iZp1x.png', label:'백룸', desc:`리미널 스페이스 공포가 팬데믹 정서와 결합해 레벨·엔티티 세계관으로 확장됐다.`},
+    {src:'https://imgur.com/D3qp3C4.png', label:'라벤더 타운', desc:`전자 매체 불신과 과학문체 모방이 신빙성을 만든 현대적 죽음의 전설이다.`},
+    {src:'https://imgur.com/LnTDwGX.png', label:'Sonic.exe', desc:`친숙한 아이콘의 타락을 소재로 한 크리피파스타 집단 창작 사례다.`},
+    {src:'https://imgur.com/Ewl6HUF.png', label:'아타리 E.T.', desc:`산업 몰락의 은유가 2014년 발굴로 “전자 폐허” 기념비로 전환된 사건이다.`},
+    {src:'https://imgur.com/6y4LIWP.png', label:'붉은 눈의 주민', desc:`감시자 공포·AI 자의식 불안이 반영된 2세대 게임 괴담이다.`},
+    {src:'https://imgur.com/iM8cj3W.png', label:'폴리비우스', desc:`냉전기 감시 불안과 기술 조작 공포가 결합한 심리적 은유다.`},
+    {src:'https://imgur.com/SBMY427.png', label:'히로브린', desc:`“Removed Herobrine” 메모 등으로 강화된 디지털 유령 서사다.`},
+  ];
+
+  function vwPx(v){ return window.innerWidth * v/100 }
+  function vhPx(v){ return window.innerHeight* v/100 }
+
+  function dprResize(){
+    bw = stage.clientWidth;
+    bh = stage.clientHeight;
+    const dpr = window.devicePixelRatio || 1;
+    linkCanvas.width  = Math.round(bw * dpr);
+    linkCanvas.height = Math.round(bh * dpr);
+    linkCanvas.style.width = bw+'px';
+    linkCanvas.style.height= bh+'px';
+    const c = linkCanvas.getContext('2d');
+    c.setTransform(dpr,0,0,dpr,0,0);
+  }
+  window.addEventListener('resize', dprResize);
+
+  function createFloat(info){
+    const sizeVW = 7 + Math.random()*4; // 7~11vw
+    const wrap = document.createElement('div');
+    wrap.className='float';
+    wrap.style.setProperty('--size', sizeVW+'vw');
+
+    const img = document.createElement('img');
+    img.className='thumb'; img.src = info.src; img.alt = info.label;
+    wrap.appendChild(img);
+    stage.appendChild(wrap);
+
+    const w = vwPx(sizeVW), h = w;
+    const x = Math.random()*(bw - w);
+    const y = Math.random()*(bh - h);
+
+    // 기본 이동(느긋)
+    const spVw = 2.5 + Math.random()*2.5;  // 2.5~5.0 vw/s
+    const spVh = 2.5 + Math.random()*2.5;  // 2.5~5.0 vh/s
+    const dir  = Math.random()*Math.PI*2;
+    const vx   = Math.cos(dir)*vwPx(spVw);
+    const vy   = Math.sin(dir)*vhPx(spVh);
+
+    // 자연스러운 미세 드리프트(두 주파수 혼합)
+    const dAmp = 0.6 + Math.random()*1.2;   // px
+    const fx1  = 0.18 + Math.random()*0.25; // Hz
+    const fx2  = 1.00 + Math.random()*0.60;
+    const fy1  = 0.20 + Math.random()*0.25;
+    const fy2  = 1.10 + Math.random()*0.60;
+    const phx1 = Math.random()*Math.PI*2, phx2 = Math.random()*Math.PI*2;
+    const phy1 = Math.random()*Math.PI*2, phy2 = Math.random()*Math.PI*2;
+
+    // 최초 프레임 표시
+    wrap.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+
+    wrap.addEventListener('click',(ev)=>{
+      ev.stopPropagation();
+      const r = wrap.getBoundingClientRect();
+      const at = { top: r.top, left: r.left + r.width + 12 }; // 옆에 띄우기
+      showPopup(info.label, info.desc ?? info.label, at, {intro:false});
+      if(!wrap.classList.contains('selected')){
+        wrap.classList.add('selected');
+        selectedOrder.push(wrap);
+        checkComplete(); // 전부 연결되었는지 확인
+      }
+    });
+
+    floats.push({wrap,x,y,vx,vy,dAmp,fx1,fx2,fy1,fy2,phx1,phx2,phy1,phy2});
+  }
+
+  function drawLinks(){
+    const c = linkCanvas.getContext('2d');
+    c.clearRect(0,0,linkCanvas.width, linkCanvas.height);
+    if(selectedOrder.length<2) return;
+    c.lineWidth = 2; c.strokeStyle = '#fff'; c.beginPath();
+    for(let i=0;i<selectedOrder.length;i++){
+      const el = selectedOrder[i];
+      const r = el.getBoundingClientRect();
+      const s = stage.getBoundingClientRect();
+      const cx = (r.left - s.left) + r.width/2;
+      const cy = (r.top  - s.top ) + r.height/2;
+      if(i===0) c.moveTo(cx,cy); else c.lineTo(cx,cy);
+    }
+    c.stroke();
+  }
+
+  // 전부 연결되면: 정지 → 부들부들(1.2s) → 페이드아웃(.8s) → 페이지2
+  function checkComplete(){
+    if(finishing) return;
+    if(selectedOrder.length === floats.length && floats.length > 0){
+      finishing = true;
+      stopMotion = true; // 기본 이동 정지, 미세 떨림만
+
+      setTimeout(()=>{
+        for(const f of floats){
+          f.wrap.style.transition = 'opacity .8s ease';
+          f.wrap.style.opacity = '0';
+        }
+        setTimeout(()=>{
+          if(rafId) cancelAnimationFrame(rafId);
+          stage.querySelectorAll('.float').forEach(n=>n.remove());
+          floats.length = 0;
+          selectedOrder.length = 0;
+          stopMotion = false;
+          finishing = false;
+          go('page2'); // prev가 'page3'이므로 BACK 버튼 노출됨
+        }, 850);
+      }, 1200);
+    }
+  }
+
+  function loop(t){
+    if(!lastT) lastT = t;
+    const dt = Math.min(0.033, (t-lastT)/1000);
+    lastT = t;
+    const tt = lastT/1000; // 누적 초
+
+    for(const f of floats){
+      const rect = f.wrap.getBoundingClientRect();
+      const w = rect.width, h = rect.height;
+
+      // 기본 이동: stopMotion 아닐 때만
+      if(!stopMotion){
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
+
+        // 벽 반사
+        if(f.x<=0){ f.x=0; f.vx=Math.abs(f.vx); }
+        if(f.y<=0){ f.y=0; f.vy=Math.abs(f.vy); }
+        if(f.x+w>=bw){ f.x=bw-w; f.vx=-Math.abs(f.vx); }
+        if(f.y+h>=bh){ f.y=bh-h; f.vy=-Math.abs(f.vy); }
+      }
+
+      // 자연 드리프트(두 사인 혼합) — 정지 상태는 살짝만
+      const amp = stopMotion ? Math.min(1.5, f.dAmp*1.1) : f.dAmp;
+      const jx = amp*(0.6*Math.sin(2*Math.PI*f.fx1*tt + f.phx1) + 0.4*Math.sin(2*Math.PI*f.fx2*tt + f.phx2));
+      const jy = amp*(0.6*Math.sin(2*Math.PI*f.fy1*tt + f.phy1) + 0.4*Math.sin(2*Math.PI*f.fy2*tt + f.phy2));
+
+      f.wrap.style.transform = `translate(${Math.round(f.x + jx)}px, ${Math.round(f.y + jy)}px)`;
+    }
+
+    drawLinks();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function startPage3(){
+    go('page3');
+    // reset
+    stage.querySelectorAll('.float').forEach(n=>n.remove());
+    document.querySelectorAll('.pop').forEach(p=>p.remove());
+    floats.length = 0; selectedOrder.length = 0;
+    stopMotion = false; finishing = false;
+
+    dprResize();
+    // 이미지 2배 생성
+    imageSources.forEach(createFloat);
+    imageSources.forEach(createFloat);
+
+    lastT = 0; if(rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(loop);
+
+    stage.addEventListener('click', ()=> {
+      document.querySelectorAll('.pop').forEach(p=>p.remove());
+    });
+  }
+
+  /* ===== wire up ===== */
+  function resetToCleanLanding(){
+    document.querySelectorAll('.pop').forEach(p=>p.remove());
+    popupsCreated=false; cleared=false;
+  }
+
+  titleEl.addEventListener('click', ()=>{
+    if(!popupsCreated){ spawnPopups(); return; }   // 첫 클릭 → 랜덤 팝업
+    if(!cleared) return;                           // 전부 닫을 때까지 대기
+    go('page2');                                   // 다시 클릭 → 2페이지 (BACK 숨김)
+    // 캐릭터 준비
+    canMove = false;
+    currentX = currentY = 0; currentScaleX = 1;
+    updateCharacter();
+    armByAnimation();                              // 낙하 애니 끝나면 이동 가능(폴백 포함)
+  });
+
+  titleEl.addEventListener('keydown', e=>{
+    if(e.key==='Enter'||e.key===' '){ e.preventDefault(); titleEl.click(); }
+  });
+
+  document.addEventListener('keydown', onKey);
+
+  // PAGE2 ← BACK 버튼 (보일 때만 동작)
+  backBtn.addEventListener('click', ()=>{
+    go('landing');
+    resetToCleanLanding();
+  });
+
+  // 부팅
+  go('landing');
+  resetToCleanLanding();
+})();
+</script>
+</body>
+</html>
